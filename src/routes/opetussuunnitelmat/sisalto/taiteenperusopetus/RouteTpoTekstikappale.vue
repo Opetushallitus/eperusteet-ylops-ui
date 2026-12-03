@@ -19,6 +19,16 @@
         >({{ $t('piilotettu') }})</span>
       </template>
       <template #default="{ data, isEditing }">
+        <EpFormContent
+          v-if="isEditing && !data.perusteenOsaId"
+          name="tekstikappale-nimi-ohje"
+          class="mb-4"
+        >
+          <EpField
+            v-model="data.tekstiKappale.nimi"
+            :is-editing="true"
+          />
+        </EpFormContent>
         <div
           v-if="isEditing"
           class="mb-4"
@@ -117,6 +127,8 @@ import EpAlert from '@shared/components/EpAlert/EpAlert.vue';
 import EpCollapse from '@shared/components/EpCollapse/EpCollapse.vue';
 import EpContent from '@shared/components/EpContent/EpContent.vue';
 import EpToggle from '@shared/components/forms/EpToggle.vue';
+import EpField from '@shared/components/forms/EpField.vue';
+import EpFormContent from '@shared/components/forms/EpFormContent.vue';
 import { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
 import { TpoTekstikappaleStore } from '@/stores/TpoTekstikappaleStore';
 import { $kaanna, $t } from '@shared/utils/globals';

@@ -10,7 +10,10 @@
         </h2>
       </template>
       <template #default="{ data, supportData, isEditing, validation }">
-        <EpAlertError v-if="poistetut(data, supportData).length > 0">
+        <EpAlertError
+          v-if="poistetut(data, supportData).length > 0"
+          class="poistettu-virhe"
+        >
           {{ $t('tavoitealueita-poistettu-perusteelta') }}
         </EpAlertError>
 
@@ -307,6 +310,10 @@ const asetaTavoite = (data: any, alue: any, uri: string, valittu: boolean) => {
 </script>
 
 <style scoped lang="scss">
+.poistettu-virhe {
+  margin: 0 0 1rem;
+}
+
 .valinta-rivi {
   display: flex;
   align-items: flex-start;
