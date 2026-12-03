@@ -435,6 +435,13 @@
                   />
                 </template>
 
+                <template #uusi_tpo_tekstikappale="{ item }">
+                  <EpTpoTekstikappaleLisays
+                    :opetussuunnitelma-store="store"
+                    :taiteenala-id="item.meta?.taiteenalaId"
+                  />
+                </template>
+
                 <template #uusi_opintokokonaisuus="{ item }">
                   <div class="new-link-item">
                     <router-link
@@ -516,6 +523,7 @@ import EpColorIndicator from '@shared/components/EpColorIndicator/EpColorIndicat
 import EpOppimaaraLisays from '@/components/EpOppimaaraLisays/EpOppimaaraLisays.vue';
 import EpAIPEVaiheLisays from '@/components/EpAIPEVaiheLisays/EpAIPEVaiheLisays.vue';
 import EpTaiteenalaLisays from '@/components/EpTaiteenalaLisays/EpTaiteenalaLisays.vue';
+import EpTpoTekstikappaleLisays from '@/components/EpTpoTekstikappaleLisays/EpTpoTekstikappaleLisays.vue';
 import { Kommentit } from '@/stores/kommentit';
 import { inject } from 'vue';
 import { onUnmounted } from 'vue';

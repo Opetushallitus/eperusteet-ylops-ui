@@ -1,3 +1,4 @@
+import _ from 'lodash';
 import { computed } from 'vue';
 import { Router } from 'vue-router';
 import { required } from '@vuelidate/validators';
@@ -8,6 +9,7 @@ import { nimiValidator } from '@/validators/required';
 
 export class TaiteenOpintokokonaisuusStore implements IEditoitava {
   private opintokokonaisuusId: number | null;
+  private tavoitealueet: any[] = [];
 
   constructor(
     private opsId: number,
@@ -26,9 +28,10 @@ export class TaiteenOpintokokonaisuusStore implements IEditoitava {
 
   async load(supportDataProvider: (data: any) => void) {
     const vaihe = (await Taiteenperusopetus.getTaiteenalanVaihe(this.opsId, this.vaiheId)).data;
+    this.tavoitealueet = vaihe.perusteenVaihe?.tavoitealueet || [];
     supportDataProvider({
       vaihe,
-      tavoitealueet: vaihe.perusteenVaihe?.tavoitealueet || [],
+      tavoitealueet: this.tavoitealueet,
     });
 
     if (this.opintokokonaisuusId === null) {
@@ -45,7 +48,18 @@ export class TaiteenOpintokokonaisuusStore implements IEditoitava {
     return (await Taiteenperusopetus.getTaiteenOpintokokonaisuus(this.opsId, this.opintokokonaisuusId)).data;
   }
 
-  async save(data: TaiteenOpintokokonaisuusDto) {
+  private voimassaolevatValinnat(valinnat: any[] | undefined) {
+    return _.filter(valinnat, valinta => {
+      const alue = _.find(this.tavoitealueet, kohde => String(kohde.id) === String(valinta.tavoitealueId));
+      return !!alue && (alue.otsikko?.uri === valinta.koodiUri || _.some(alue.tavoitteet, { uri: valinta.koodiUri }));
+    });
+  }
+
+  async save(tallennettava: TaiteenOpintokokonaisuusDto) {
+    const data = {
+      ...tallennettava,
+      tavoitealueValinnat: this.voimassaolevatValinnat(tallennettava.tavoitealueValinnat),
+    } as TaiteenOpintokokonaisuusDto;
     if (this.opintokokonaisuusId === null) {
       const created = (await Taiteenperusopetus.addTaiteenOpintokokonaisuus(this.opsId, this.vaiheId, data)).data;
       this.opintokokonaisuusId = created.id!;
@@ -91,5 +105,10 @@ export class TaiteenOpintokokonaisuusStore implements IEditoitava {
   public readonly validator = computed(() => ({
     ...nimiValidator([]),
     laajuus: { required },
+    minimiLaajuus: {
+      'max-laajuus': (minimiLaajuus: number | null | undefined, opintokokonaisuus: TaiteenOpintokokonaisuusDto) => {
+        return _.isNil(minimiLaajuus) || _.isNil(opintokokonaisuus?.laajuus) || minimiLaajuus < opintokokonaisuus.laajuus;
+      },
+    },
   }));
 }
