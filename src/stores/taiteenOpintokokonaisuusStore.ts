@@ -1,3 +1,4 @@
+import _ from 'lodash';
 import { computed } from 'vue';
 import { Router } from 'vue-router';
 import { required } from '@vuelidate/validators';
@@ -91,5 +92,10 @@ export class TaiteenOpintokokonaisuusStore implements IEditoitava {
   public readonly validator = computed(() => ({
     ...nimiValidator([]),
     laajuus: { required },
+    minimiLaajuus: {
+      'max-laajuus': (minimiLaajuus: number | null | undefined, opintokokonaisuus: TaiteenOpintokokonaisuusDto) => {
+        return _.isNil(minimiLaajuus) || _.isNil(opintokokonaisuus?.laajuus) || minimiLaajuus < opintokokonaisuus.laajuus;
+      },
+    },
   }));
 }

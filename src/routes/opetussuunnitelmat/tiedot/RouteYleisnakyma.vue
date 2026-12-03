@@ -117,6 +117,29 @@
       </div>
     </div>
 
+    <div
+      v-if="tpoPuuttuviaSisaltoja"
+      v-oikeustarkastelu="aipeOikeustarkastelu"
+      class="info-box import-box"
+    >
+      <h2>{{ $t('paivita-tpo-sisalto') }}</h2>
+      <div v-html="$t('paivita-tpo-sisalto-huomioteksti')" />
+      <br>
+      <div>{{ $t('paivita-opetussuunnitelma-perustetekstikappaleet-pohjasta-peruste-selvennys') }}</div>
+      <EpExternalLink :url="perusteUrl">
+        {{ $kaanna(perusteNimi) }}
+      </EpExternalLink>
+
+      <div class="flex justify-end">
+        <EpButton
+          :show-spinner="syncTpo"
+          @click="synkronoiTpoSisalto"
+        >
+          {{ $t('paivita-opetussuunnitelma') }}
+        </EpButton>
+      </div>
+    </div>
+
     <div class="m-0 grid grid-cols-1 gap-4 px-2.5 pt-2.5 lg:grid-cols-2">
       <div class="min-w-0">
         <ops-perustiedot
@@ -191,6 +214,7 @@ const importing = ref(false);
 const syncing = ref(false);
 const syncPohja = ref(false);
 const syncAipe = ref(false);
+const syncTpo = ref(false);
 
 const perustepaivitys = computed(() => {
   return ops.value?.perusteDataTuontiPvm;
@@ -235,13 +259,26 @@ const synkronoiAipeSisalto = async () => {
   }
   catch (e) {
     $fail($t('muutokset-paivitetty-opetussuunnitelmaan-virhe') as string);
-    createLogger('RouteYleisnakyma').error(e);
   }
   syncAipe.value = false;
 };
 
+const synkronoiTpoSisalto = async () => {
+  syncTpo.value = true;
+  try {
+    await store.value.lisaaPuuttuvatTpoSisallot();
+    await props?.muokkaustietoStore.init(props?.opetussuunnitelmaStore.opsId.value);
+    await store.value.init(props?.opetussuunnitelmaStore.opsId.value);
+    $success($t('muutokset-paivitetty-opetussuunnitelmaan') as string);
+  }
+  catch (e) {
+    $fail($t('muutokset-paivitetty-opetussuunnitelmaan-virhe') as string);
+  }
+  syncTpo.value = false;
+};
+
 const naytaOppiaineetStatistiikka = computed(() => {
-  return !_.includes([KoulutustyyppiToteutus.yksinkertainen, KoulutustyyppiToteutus.tpo], ops.value?.toteutus as any);
+  return !_.includes([KoulutustyyppiToteutus.yksinkertainen, KoulutustyyppiToteutus.tpo2026], ops.value?.toteutus as any);
 });
 
 const pohjaOpetussuunnitelmaJostaPuuttuviaTeksteja = computed(() => {
@@ -258,6 +295,10 @@ const pohjanPerustePaivittynyt = computed(() => {
 
 const aipePuuttuviaSisaltoja = computed(() => {
   return store.value.aipePuuttuviaSisaltoja.value;
+});
+
+const tpoPuuttuviaSisaltoja = computed(() => {
+  return store.value.tpoPuuttuviaSisaltoja.value;
 });
 
 const isAipe = computed(() => {

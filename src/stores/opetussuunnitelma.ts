@@ -29,6 +29,7 @@ import {
   ArkistoidutPerusteet,
   YlopsNavigationNodeDto,
   AIPE,
+  Taiteenperusopetus,
 } from '@shared/api/ylops';
 
 import { AxiosResponse } from 'axios';
@@ -38,6 +39,7 @@ import { organizations } from '@/utils/organisaatiot';
 import _ from 'lodash';
 import { $fail, $success } from '@shared/utils/globals';
 import { Kielet } from '@shared/stores/kieli';
+import { KoulutustyyppiToteutus } from '@shared/tyypit';
 
 interface OpintojaksoQuery {
   oppiaineUri?: string;
@@ -64,6 +66,7 @@ export class OpetussuunnitelmaStore {
     pohjaOpetussuunnitelmaJostaPuuttuviaTeksteja: null as boolean | null,
     pohjanPerustePaivittynyt: null as boolean | null,
     aipePuuttuviaSisaltoja: null as boolean | null,
+    tpoPuuttuviaSisaltoja: null as boolean | null,
     julkaisemattomiaMuutoksia: null as boolean | null,
     viimeisinJulkaisuTila: null as string | null,
     tilaPolling: null as any | null,
@@ -90,6 +93,7 @@ export class OpetussuunnitelmaStore {
   public readonly pohjaOpetussuunnitelmaJostaPuuttuviaTeksteja = computed(() => this.state.pohjaOpetussuunnitelmaJostaPuuttuviaTeksteja);
   public readonly pohjanPerustePaivittynyt = computed(() => this.state.pohjanPerustePaivittynyt);
   public readonly aipePuuttuviaSisaltoja = computed(() => this.state.aipePuuttuviaSisaltoja);
+  public readonly tpoPuuttuviaSisaltoja = computed(() => this.state.tpoPuuttuviaSisaltoja);
   public readonly julkaisemattomiaMuutoksia = computed(() => this.state.julkaisemattomiaMuutoksia);
   public readonly viimeisinJulkaisuTila = computed(() => this.state.viimeisinJulkaisuTila);
   public readonly tilaPolling = computed(() => this.state.tilaPolling);
@@ -129,6 +133,7 @@ export class OpetussuunnitelmaStore {
     this.state.pohjaOpetussuunnitelmaJostaPuuttuviaTeksteja = null;
     this.state.pohjanPerustePaivittynyt = null;
     this.state.aipePuuttuviaSisaltoja = null;
+    this.state.tpoPuuttuviaSisaltoja = null;
     this.state.julkaisemattomiaMuutoksia = null;
     this.state.viimeisinJulkaisuTila = null;
     this.state.tilaPolling = null;
@@ -154,6 +159,7 @@ export class OpetussuunnitelmaStore {
     this.updateOppiaineet();
     this.updatePohjallaPuuttuviaTeksteja();
     this.updateAipePuuttuviaSisaltoja();
+    this.updateTpoPuuttuviaSisaltoja();
     this.fetchOrganisaatioVirkailijat();
   }
 
@@ -505,6 +511,19 @@ export class OpetussuunnitelmaStore {
   public async lisaaPuuttuvatAipeSisallot() {
     await AIPE.lisaaPuuttuvatSisallot(this.state.opetussuunnitelma!.id!);
     this.state.aipePuuttuviaSisaltoja = false;
+  }
+
+  async updateTpoPuuttuviaSisaltoja() {
+    if ((this.state.opetussuunnitelma!.toteutus as any) !== KoulutustyyppiToteutus.tpo2026) {
+      this.state.tpoPuuttuviaSisaltoja = false;
+      return;
+    }
+    this.state.tpoPuuttuviaSisaltoja = (await Taiteenperusopetus.onkoPuuttuviaTpoSisaltoja(this.state.opetussuunnitelma!.id!)).data;
+  }
+
+  public async lisaaPuuttuvatTpoSisallot() {
+    await Taiteenperusopetus.lisaaPuuttuvatTpoSisallot(this.state.opetussuunnitelma!.id!);
+    this.state.tpoPuuttuviaSisaltoja = false;
   }
 
   public setOpetussuunnitelma(opetussuunnitelma: OpetussuunnitelmaKevytDto) {

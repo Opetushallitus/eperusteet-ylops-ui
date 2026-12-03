@@ -6,9 +6,6 @@ import { Revision } from '@shared/tyypit';
 import { Taiteenperusopetus, TpoTekstikappaleDto } from '@shared/api/ylops';
 import { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
 
-/**
- * Taiteenalan alla olevan perusteen tekstikappaleen paikallinen tarkennus.
- */
 export class TpoTekstikappaleStore implements IEditoitava {
   constructor(
     private readonly opsId: number,
@@ -66,7 +63,6 @@ export class TpoTekstikappaleStore implements IEditoitava {
     return computed(() => ({
       editable: true,
       hideable: false,
-      // Vain perusteesta poistetun tekstikappaleen voi poistaa
       removable: !!data?.perusteestaPoistettu,
     } as EditoitavaFeatures));
   }
