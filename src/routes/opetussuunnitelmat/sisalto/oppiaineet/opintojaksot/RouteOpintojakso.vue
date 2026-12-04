@@ -3,7 +3,7 @@
     id="scroll-anchor"
     class="content"
   >
-    <div v-if="editointiStore">
+    <div v-if="editointiStore instanceof EditointiStore">
       <ep-editointi
         :store="editointiStore"
         :versionumero="versionumero"
@@ -43,6 +43,30 @@
           </h2>
         </template>
         <template #default="{ data, validation, isEditing }">
+          <div
+            v-if="puuttuvatModuulit.length"
+            class="puuttuvien-moduulien-varoitus"
+          >
+            <p role="alert">
+              {{ $t('perusteen-moduulia-ei-olemassa') }}
+            </p>
+            <ul class="mb-0 list-disc pl-5">
+              <li
+                v-for="koodiUri in puuttuvatModuulit"
+                :key="koodiUri"
+              >
+                {{ koodiUri }}
+                <EpButton
+                  v-if="isEditing"
+                  variant="link"
+                  :aria-label="`${$t('poista')} ${koodiUri}`"
+                  @click="poistaPuuttuvaModuuli(koodiUri)"
+                >
+                  {{ $t('poista') }}
+                </EpButton>
+              </li>
+            </ul>
+          </div>
           <div class="osio">
             <div class="grid grid-cols-12 gap-4">
               <div class="col-span-12 md:col-span-6">
@@ -108,7 +132,7 @@
           </div>
           <hr v-if="isEditing">
           <div
-            v-if="isEditing || data.moduulit.length > 0"
+            v-if="isEditing || valitutModuulit.length > 0"
             class="osio"
           >
             <div class="alueotsikko">
@@ -196,28 +220,27 @@
               class="oppiaineet"
             >
               <div
-                v-if="editable && editable.moduulit"
                 class="moduulit"
               >
                 <div
-                  v-for="(moduuli, index) in editable.moduulit"
+                  v-for="(moduuli, index) in valitutModuulit"
                   :key="index+'editable.moduulit.oppiaineet'"
                   class="moduuli mb-2"
                 >
                   <ep-opintojakson-moduuli
-                    :moduuli="moduulitMap[moduuli.koodiUri]"
+                    :moduuli="moduuli"
                     :model-value="data.moduulit"
                   />
                 </div>
               </div>
             </div>
             <div
-              v-if="editable.moduulit.length > 0"
+              v-if="valitutModuulit.length > 0"
               class="moduulilista"
             >
               <h4>{{ $t('valitut-moduulit') }}</h4>
               <div
-                v-for="(moduuli, idx) in editable.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'editable.moduulit.moduulilista'"
               >
                 <div class="flex">
@@ -225,11 +248,11 @@
                     <EpMaterialIcon class="checked">
                       check
                     </EpMaterialIcon>
-                    <span class="nimi">{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</span>
+                    <span class="nimi">{{ $kaanna(moduuli.nimi) }}</span>
                   </div>
                   <div class="p-2">
-                    <span class="laajuus">{{ moduulitMap[moduuli.koodiUri].laajuus }} {{ $t('opintopiste') }}</span>
-                    <ep-color-indicator :kind="moduulitMap[moduuli.koodiUri].pakollinen ? 'pakollinen' : 'valinnainen'" />
+                    <span class="laajuus">{{ moduuli.laajuus }} {{ $t('opintopiste') }}</span>
+                    <ep-color-indicator :kind="moduuli.pakollinen ? 'pakollinen' : 'valinnainen'" />
                   </div>
                 </div>
               </div>
@@ -290,15 +313,15 @@
                 </div>
               </template>
               <div
-                v-for="(moduuli, idx) in data.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'data.moduulit.tavoitteet'"
                 class="perustesisalto"
               >
                 <div class="moduuliotsikko">
-                  <h4>{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</h4>
+                  <h4>{{ $kaanna(moduuli.nimi) }}</h4>
                 </div>
                 <ep-prefix-list
-                  :model-value="moduulitMap[moduuli.koodiUri].tavoitteet"
+                  :model-value="moduuli.tavoitteet"
                   kohde="kohde"
                   arvot="tavoitteet"
                 />
@@ -350,15 +373,15 @@
                 </div>
               </template>
               <div
-                v-for="(moduuli, idx) in data.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'data.moduulit.keskeiset'"
                 class="perustesisalto"
               >
                 <div class="moduuliotsikko">
-                  <h4>{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</h4>
+                  <h4>{{ $kaanna(moduuli.nimi) }}</h4>
                 </div>
                 <ep-prefix-list
-                  :model-value="moduulitMap[moduuli.koodiUri].sisallot"
+                  :model-value="moduuli.sisallot"
                   kohde="kohde"
                   arvot="sisallot"
                 />
@@ -822,13 +845,13 @@ const oppiaineet = computed(() => {
 });
 
 const laajuusJohdettavusTeksti = computed(() => {
-  if (!_.isEmpty(editable.value?.moduulit) && !_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
+  if (valitutModuulit.value.length && !_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
     return `(${$t('johdetaan-moduuleista-ja-opintojaksoista')})`;
   }
-  else if (!_.isEmpty(editable.value?.moduulit) && lisalaajuus.value > 0) {
+  else if (valitutModuulit.value.length && lisalaajuus.value > 0) {
     return `(${_.toLower($t('moduulit') as string)} ${laajuusModuuleista.value} ${$t('op')}, ${_.toLower($t('lisalaajuus') as string)} ${lisalaajuus.value} ${$t('op')})`;
   }
-  else if (!_.isEmpty(editable.value?.moduulit)) {
+  else if (valitutModuulit.value.length) {
     return `(${$t('johdetaan-moduuleista')})`;
   }
   else if (!_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
@@ -846,14 +869,7 @@ const laajuus = computed(() => {
     .map(_.parseInt)
     .sum()
     .value();
-  if (editable.value && editable.value.moduulit && !_.isEmpty(editable.value.moduulit)) {
-    result += _.chain(editable.value.moduulit)
-      .map('koodiUri')
-      .map((uri: string) => moduulitMap.value[uri].laajuus)
-      .map(_.parseInt)
-      .sum()
-      .value();
-  }
+  result += _.sumBy(valitutModuulit.value, moduuli => Math.trunc(moduuli.laajuus ?? 0));
   result += _.chain(editable.value?.paikallisetOpintojaksot || [])
     .map('laajuus')
     .sum()
@@ -920,6 +936,21 @@ const moduulitMap = computed(() => {
     .keyBy('koodi.uri')
     .value();
 });
+
+const valitutModuulit = computed(() => {
+  return _.compact(_.map(editable.value?.moduulit, ({ koodiUri }) => moduulitMap.value[koodiUri]));
+});
+
+const puuttuvatModuulit = computed(() => {
+  return _.uniq(_.map(editable.value?.moduulit, 'koodiUri')).filter(koodiUri => !moduulitMap.value[koodiUri]);
+});
+
+const poistaPuuttuvaModuuli = (koodiUri: string) => {
+  if (editable.value) {
+    editable.value.moduulit = _.reject(editable.value.moduulit, moduuli => moduuli.koodiUri === koodiUri);
+    tempModules.value = tempModules.value?.filter(moduuli => moduuli.koodiUri !== koodiUri);
+  }
+};
 
 const oppiaineetModuuliTaiIlman = computed(() => {
   return _.chain(editable.value?.oppiaineet || [])
@@ -1093,7 +1124,7 @@ const updateOppiaineet = (koodit: string[]) => {
       .flatMap()
       .map('koodi.uri')
       .value();
-    return _.includes(moduuliurit, moduuli.koodiUri);
+    return !moduulitMap.value[moduuli.koodiUri] || _.includes(moduuliurit, moduuli.koodiUri);
   }) as any[];
 
   const filteredOppiaineet = _.filter(editable.value.oppiaineet, (oppiaine) => _.includes(koodit, oppiaine.koodi));
@@ -1121,6 +1152,13 @@ const updateOppiaineet = (koodit: string[]) => {
 
 <style lang="scss" scoped>
 @import "@shared/styles/_variables.scss";
+
+.puuttuvien-moduulien-varoitus {
+  padding: 1rem;
+  border-inline-start: 4px solid $invalid;
+  border-radius: 0.25rem;
+  background-color: $red-lighten-2;
+}
 
 .liitetyt-moduulit {
   .taso {
