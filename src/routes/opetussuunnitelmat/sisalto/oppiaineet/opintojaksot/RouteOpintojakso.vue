@@ -56,6 +56,15 @@
                 :key="moduuli.koodiUri"
               >
                 {{ moduuli.label }}
+                <EpButton
+                  v-if="isEditing"
+                  variant="link"
+                  button-class="ml-2 mb-0.5"
+                  :aria-label="moduuli.label ? `${$t('poista')} ${moduuli.label}` : $t('poista')"
+                  @click="poistaPuuttuvaModuuli(moduuli.koodiUri)"
+                >
+                  {{ $t('poista') }}
+                </EpButton>
               </li>
             </ul>
           </EpAlertError>
@@ -716,13 +725,13 @@ import {
   Lops2019ModuuliDto,
   Lops2019OpintojaksonModuuliDto,
   Lops2019OppiaineDto,
-  Opetussuunnitelmat
+  Opetussuunnitelmat,
 } from '@shared/api/ylops';
 import {isPaikallisestiSallittuLaajennos, koodiSorters, KoodistoLops2019LaajaAlaiset} from '@/utils/perusteet';
 import {OpetussuunnitelmaStore} from '@/stores/opetussuunnitelma';
 import {Koulutustyyppi} from '@shared/tyypit';
 import {$kaanna, $t, $vahvista} from '@shared/utils/globals';
-import EpAlertError from "@shared/components/EpAlert/EpAlertError.vue";
+import EpAlertError from '@shared/components/EpAlert/EpAlertError.vue';
 
 interface OpintojaksonOppiaine {
   koodi: string;
@@ -944,6 +953,14 @@ const puuttuvatModuulit = computed(() => {
       return { koodiUri, label };
     });
 });
+
+const poistaPuuttuvaModuuli = (koodiUri: string | undefined) => {
+  if (editable.value) {
+    const selected: Lops2019OpintojaksonModuuliDto[] = editable.value.moduulit || [];
+    editable.value.moduulit = selected.filter(moduuli => moduuli.koodiUri !== koodiUri);
+    tempModules.value = tempModules.value?.filter(moduuli => moduuli.koodiUri !== koodiUri);
+  }
+};
 
 const oppiaineetModuuliTaiIlman = computed(() => {
   return _.chain(editable.value?.oppiaineet || [])
