@@ -718,19 +718,19 @@ import EpPrefixList from '@/components/EpPrefixList/EpPrefixList.vue';
 import EpOpintojaksonModuuli from '@shared/components/EpOpintojaksonModuuli/EpOpintojaksonModuuli.vue';
 import EpOpintojaksoSelect from './EpOpintojaksoSelect.vue';
 import EpCommentThreads from '@/components/EpCommentThreads/EpCommentThreads.vue';
-import {EditointiStore} from '@shared/components/EpEditointi/EditointiStore';
-import {OpintojaksoStore} from '@/stores/opintojaksoStore';
-import {PerusteCache} from '@/stores/peruste';
+import { EditointiStore } from '@shared/components/EpEditointi/EditointiStore';
+import { OpintojaksoStore } from '@/stores/opintojaksoStore';
+import { PerusteCache } from '@/stores/peruste';
 import {
   Lops2019ModuuliDto,
   Lops2019OpintojaksonModuuliDto,
   Lops2019OppiaineDto,
   Opetussuunnitelmat,
 } from '@shared/api/ylops';
-import {isPaikallisestiSallittuLaajennos, koodiSorters, KoodistoLops2019LaajaAlaiset} from '@/utils/perusteet';
-import {OpetussuunnitelmaStore} from '@/stores/opetussuunnitelma';
-import {Koulutustyyppi} from '@shared/tyypit';
-import {$kaanna, $t, $vahvista} from '@shared/utils/globals';
+import { isPaikallisestiSallittuLaajennos, koodiSorters, KoodistoLops2019LaajaAlaiset } from '@/utils/perusteet';
+import { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
+import { Koulutustyyppi } from '@shared/tyypit';
+import { $kaanna, $t, $vahvista } from '@shared/utils/globals';
 import EpAlertError from '@shared/components/EpAlert/EpAlertError.vue';
 
 interface OpintojaksonOppiaine {
