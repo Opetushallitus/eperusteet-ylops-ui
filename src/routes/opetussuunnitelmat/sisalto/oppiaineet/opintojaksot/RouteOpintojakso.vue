@@ -43,7 +43,7 @@
           </h2>
         </template>
         <template #default="{ data, validation, isEditing }">
-          <div
+          <EpAlertError
             v-if="puuttuvatModuulit.length"
             class="puuttuvien-moduulien-varoitus"
           >
@@ -51,22 +51,11 @@
               {{ $t('perusteen-moduulia-ei-olemassa') }}
             </p>
             <ul class="mb-0 list-disc pl-5">
-              <li
-                v-for="koodiUri in puuttuvatModuulit"
-                :key="koodiUri"
-              >
+              <li v-for="koodiUri in puuttuvatModuulit" :key="koodiUri">
                 {{ koodiUri }}
-                <EpButton
-                  v-if="isEditing"
-                  variant="link"
-                  :aria-label="`${$t('poista')} ${koodiUri}`"
-                  @click="poistaPuuttuvaModuuli(koodiUri)"
-                >
-                  {{ $t('poista') }}
-                </EpButton>
               </li>
             </ul>
-          </div>
+          </EpAlertError>
           <div class="osio">
             <div class="grid grid-cols-12 gap-4">
               <div class="col-span-12 md:col-span-6">
@@ -696,8 +685,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import {computed, onMounted, ref} from 'vue';
+import {useRoute} from 'vue-router';
 import _ from 'lodash';
 import EpCollapse from '@shared/components/EpCollapse/EpCollapse.vue';
 import EpColorIndicator from '@shared/components/EpColorIndicator/EpColorIndicator.vue';
@@ -705,7 +694,6 @@ import EpContent from '@shared/components/EpContent/EpContent.vue';
 import EpEditointi from '@shared/components/EpEditointi/EpEditointi.vue';
 import EpField from '@shared/components/forms/EpField.vue';
 import EpFormContent from '@shared/components/forms/EpFormContent.vue';
-import EpInput from '@shared/components/forms/EpInput.vue';
 import EpList from '@shared/components/forms/EpList.vue';
 import EpToggle from '@shared/components/forms/EpToggle.vue';
 import EpMaterialIcon from '@shared/components/EpMaterialIcon/EpMaterialIcon.vue';
@@ -718,15 +706,20 @@ import EpPrefixList from '@/components/EpPrefixList/EpPrefixList.vue';
 import EpOpintojaksonModuuli from '@shared/components/EpOpintojaksonModuuli/EpOpintojaksonModuuli.vue';
 import EpOpintojaksoSelect from './EpOpintojaksoSelect.vue';
 import EpCommentThreads from '@/components/EpCommentThreads/EpCommentThreads.vue';
-import { EditointiStore } from '@shared/components/EpEditointi/EditointiStore';
-import { OpintojaksoStore } from '@/stores/opintojaksoStore';
-import { PerusteCache } from '@/stores/peruste';
-import { Lops2019ModuuliDto, Lops2019OpintojaksoDto, Lops2019OppiaineDto, Opetussuunnitelmat, Lops2019OpintojaksonModuuliDto } from '@shared/api/ylops';
-import { KoodistoLops2019LaajaAlaiset, koodiSorters, isPaikallisestiSallittuLaajennos } from '@/utils/perusteet';
-import { Kielet } from '@shared/stores/kieli';
-import { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
-import { Koulutustyyppi } from '@shared/tyypit';
-import { $kaanna, $t, $vahvista } from '@shared/utils/globals';
+import {EditointiStore} from '@shared/components/EpEditointi/EditointiStore';
+import {OpintojaksoStore} from '@/stores/opintojaksoStore';
+import {PerusteCache} from '@/stores/peruste';
+import {
+  Lops2019ModuuliDto,
+  Lops2019OpintojaksonModuuliDto,
+  Lops2019OppiaineDto,
+  Opetussuunnitelmat
+} from '@shared/api/ylops';
+import {isPaikallisestiSallittuLaajennos, koodiSorters, KoodistoLops2019LaajaAlaiset} from '@/utils/perusteet';
+import {OpetussuunnitelmaStore} from '@/stores/opetussuunnitelma';
+import {Koulutustyyppi} from '@shared/tyypit';
+import {$kaanna, $t, $vahvista} from '@shared/utils/globals';
+import EpAlertError from "@shared/components/EpAlert/EpAlertError.vue";
 
 interface OpintojaksonOppiaine {
   koodi: string;
@@ -748,16 +741,10 @@ const opsId = computed(() => props.opetussuunnitelmaStore.opetussuunnitelma.valu
 const isLuva = computed(() => props.opetussuunnitelmaStore.opetussuunnitelma.value?.koulutustyyppi as string === Koulutustyyppi.lukiovalmistavakoulutus);
 
 // Component state
-const oppiaineQuery = ref('');
 const cache = ref<PerusteCache | null>(null);
 const laajaAlaisetKoodit = ref<any | null>(null);
 const tempModules = ref<Lops2019OpintojaksonModuuliDto[] | undefined>(undefined);
 const editointiStore = ref<EditointiStore | null>(null);
-
-// Computed properties
-const laajaAlaisetSorted = computed(() => {
-  return _.sortBy(laajaAlaisetKoodit.value, 'koodiArvo');
-});
 
 const editable = computed({
   get: () => editointiStore.value?.data,
@@ -938,19 +925,15 @@ const moduulitMap = computed(() => {
 });
 
 const valitutModuulit = computed(() => {
-  return _.compact(_.map(editable.value?.moduulit, ({ koodiUri }) => moduulitMap.value[koodiUri]));
+  const selected: Lops2019OpintojaksonModuuliDto[] | undefined = editable.value?.moduulit;
+  return _.compact(_.map(selected, ({ koodiUri }) =>
+    koodiUri ? moduulitMap.value[koodiUri] : undefined,
+  ));
 });
 
 const puuttuvatModuulit = computed(() => {
   return _.uniq(_.map(editable.value?.moduulit, 'koodiUri')).filter(koodiUri => !moduulitMap.value[koodiUri]);
 });
-
-const poistaPuuttuvaModuuli = (koodiUri: string) => {
-  if (editable.value) {
-    editable.value.moduulit = _.reject(editable.value.moduulit, moduuli => moduuli.koodiUri === koodiUri);
-    tempModules.value = tempModules.value?.filter(moduuli => moduuli.koodiUri !== koodiUri);
-  }
-};
 
 const oppiaineetModuuliTaiIlman = computed(() => {
   return _.chain(editable.value?.oppiaineet || [])
@@ -1154,7 +1137,7 @@ const updateOppiaineet = (koodit: string[]) => {
 @import "@shared/styles/_variables.scss";
 
 .puuttuvien-moduulien-varoitus {
-  padding: 1rem;
+  padding-top: 1rem;
   border-inline-start: 4px solid $invalid;
   border-radius: 0.25rem;
   background-color: $red-lighten-2;
