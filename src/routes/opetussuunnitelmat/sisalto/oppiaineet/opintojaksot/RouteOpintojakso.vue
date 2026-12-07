@@ -51,8 +51,11 @@
               {{ $t('perusteen-moduulia-ei-olemassa') }}
             </p>
             <ul class="mb-0 list-disc pl-5">
-              <li v-for="koodiUri in puuttuvatModuulit" :key="koodiUri">
-                {{ koodiUri }}
+              <li
+                v-for="moduuli in puuttuvatModuulit"
+                :key="moduuli.koodiUri"
+              >
+                {{ moduuli.label }}
               </li>
             </ul>
           </EpAlertError>
@@ -932,7 +935,14 @@ const valitutModuulit = computed(() => {
 });
 
 const puuttuvatModuulit = computed(() => {
-  return _.uniq(_.map(editable.value?.moduulit, 'koodiUri')).filter(koodiUri => !moduulitMap.value[koodiUri]);
+  const selected: Lops2019OpintojaksonModuuliDto[] | undefined = editable.value?.moduulit;
+  return _.uniqBy(selected, 'koodiUri')
+    .filter(({ koodiUri }) => !koodiUri || !moduulitMap.value[koodiUri])
+    .map(({ koodiUri, koodiArvo, nimi }) => {
+      const name = $kaanna(nimi, true);
+      const label = name && koodiArvo ? `${name} (${koodiArvo})` : name || koodiArvo || koodiUri;
+      return { koodiUri, label };
+    });
 });
 
 const oppiaineetModuuliTaiIlman = computed(() => {
