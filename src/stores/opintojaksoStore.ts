@@ -1,10 +1,11 @@
 import { IEditoitava, EditoitavaFeatures } from '@shared/components/EpEditointi/EditointiStore';
-import { computed, type App } from 'vue';
-import { Opetussuunnitelmat, Lops2019OpintojaksoDto } from '@shared/api/ylops';
+import { computed, unref, type App } from 'vue';
+import { Lops2019OpintojaksoDto } from '@shared/api/ylops';
 import * as _ from 'lodash';
 import { Kielet } from '@shared/stores/kieli';
-import { Revision } from '@shared/tyypit';
+import type { Revision } from '@shared/tyypit';
 import { createLogger } from '@shared/utils/logger';
+import type { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
 import { opintojaksoValidator } from '@/validators/opintojakso';
 import { Router } from 'vue-router';
 import * as defaults from '@/defaults';
@@ -20,7 +21,7 @@ export class OpintojaksoStore implements IEditoitava {
     private opsId: number,
     private opintojaksoId: number | string,
     private versionumero: number,
-    private store: any, // Reference to the main store
+    private store: OpetussuunnitelmaStore,
     private isUusi: boolean = false,
     private oaUri: string,
   ) {
@@ -122,37 +123,29 @@ export class OpintojaksoStore implements IEditoitava {
     await this.store.revertOpintojaksoToVersion(_.parseInt(this.opintojaksoId as string), rev);
   }
 
-  async revisions() {
-    if (this.isUusi || !_.includes(_.map(this.store.opintojaksot, 'id'), _.parseInt(this.opintojaksoId as string))) {
+  async revisions(): Promise<Revision[]> {
+    const id = _.parseInt(this.opintojaksoId as string);
+    if (this.isUusi || !unref(this.store.opintojaksot).some(opintojakso => opintojakso.id === id)) {
       return [];
     }
-    else {
-      return this.store.getOpintojaksoHistoria(_.parseInt(this.opintojaksoId as string));
-    }
+
+    return (await this.store.getOpintojaksoHistoria(id)) as Revision[];
   }
 
   async start() {
   }
 
   async remove(data?: any) {
-    if (data?.tuotuOpintojakso) {
-      await this.store.removeOpintojakso(data.id);
-      OpintojaksoStore.config.router.push({
-        name: 'opsPoistetut',
-        params: {
-          tabIndex: '0',
-        },
-      });
-    }
-    else {
-      await this.store.removeOpintojakso(_.parseInt(this.opintojaksoId as string));
-      OpintojaksoStore.config.router.push({
-        name: 'opsPoistetut',
-        params: {
-          tabIndex: '0',
-        },
-      });
-    }
+    const id = data?.tuotuOpintojakso ? data.id : _.parseInt(this.opintojaksoId as string);
+    await this.store.removeOpintojakso(id);
+    await this.store.initNavigation();
+
+    OpintojaksoStore.config.router.push({
+      name: 'opsPoistetut',
+      params: {
+        tabIndex: '0',
+      },
+    });
   }
 
   async hide(data) {

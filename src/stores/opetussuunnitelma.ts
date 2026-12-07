@@ -449,11 +449,8 @@ export class OpetussuunnitelmaStore {
   public async removeOpintojakso(id: number) {
     await Opintojaksot.removeOpintojakso(this.state.opetussuunnitelma!.id!, id);
     $success('poisto-onnistui-opintojakson');
-    const idx = _.findIndex(this.state.opintojaksot, { id });
-    this.state.opintojaksot = [
-      ..._.slice(this.state.opintojaksot, 0, idx),
-      ..._.slice(this.state.opintojaksot, idx + 1),
-    ] as Lops2019OpintojaksoDto[];
+    this.state.opintojaksot = this.state.opintojaksot.filter(opintojakso => opintojakso.id !== id);
+    this.state.tuodutOpintojaksot = this.state.tuodutOpintojaksot.filter(opintojakso => opintojakso.id !== id);
   }
 
   public async saveOpintojakso(opintojakso: Lops2019OpintojaksoDto) {
