@@ -3,7 +3,7 @@
     id="scroll-anchor"
     class="content"
   >
-    <div v-if="editointiStore">
+    <div v-if="editointiStore instanceof EditointiStore">
       <ep-editointi
         :store="editointiStore"
         :versionumero="versionumero"
@@ -43,6 +43,30 @@
           </h2>
         </template>
         <template #default="{ data, validation, isEditing }">
+          <EpAlertError
+            v-if="puuttuvatModuulit.length"
+          >
+            <p role="alert">
+              {{ $t('perusteen-moduulia-ei-olemassa') }}
+            </p>
+            <ul class="mb-0 list-disc pl-5">
+              <li
+                v-for="moduuli in puuttuvatModuulit"
+                :key="moduuli.koodiUri"
+              >
+                {{ moduuli.label }}
+                <EpButton
+                  v-if="isEditing"
+                  variant="link"
+                  button-class="ml-2 mb-0.5"
+                  :aria-label="moduuli.label ? `${$t('poista')} ${moduuli.label}` : $t('poista')"
+                  @click="poistaPuuttuvaModuuli(moduuli.koodiUri)"
+                >
+                  {{ $t('poista') }}
+                </EpButton>
+              </li>
+            </ul>
+          </EpAlertError>
           <div class="osio">
             <div class="grid grid-cols-12 gap-4">
               <div class="col-span-12 md:col-span-6">
@@ -108,7 +132,7 @@
           </div>
           <hr v-if="isEditing">
           <div
-            v-if="isEditing || data.moduulit.length > 0"
+            v-if="isEditing || valitutModuulit.length > 0"
             class="osio"
           >
             <div class="alueotsikko">
@@ -196,28 +220,27 @@
               class="oppiaineet"
             >
               <div
-                v-if="editable && editable.moduulit"
                 class="moduulit"
               >
                 <div
-                  v-for="(moduuli, index) in editable.moduulit"
+                  v-for="(moduuli, index) in valitutModuulit"
                   :key="index+'editable.moduulit.oppiaineet'"
                   class="moduuli mb-2"
                 >
                   <ep-opintojakson-moduuli
-                    :moduuli="moduulitMap[moduuli.koodiUri]"
+                    :moduuli="moduuli"
                     :model-value="data.moduulit"
                   />
                 </div>
               </div>
             </div>
             <div
-              v-if="editable.moduulit.length > 0"
+              v-if="valitutModuulit.length > 0"
               class="moduulilista"
             >
               <h4>{{ $t('valitut-moduulit') }}</h4>
               <div
-                v-for="(moduuli, idx) in editable.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'editable.moduulit.moduulilista'"
               >
                 <div class="flex">
@@ -225,11 +248,11 @@
                     <EpMaterialIcon class="checked">
                       check
                     </EpMaterialIcon>
-                    <span class="nimi">{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</span>
+                    <span class="nimi">{{ $kaanna(moduuli.nimi) }}</span>
                   </div>
                   <div class="p-2">
-                    <span class="laajuus">{{ moduulitMap[moduuli.koodiUri].laajuus }} {{ $t('opintopiste') }}</span>
-                    <ep-color-indicator :kind="moduulitMap[moduuli.koodiUri].pakollinen ? 'pakollinen' : 'valinnainen'" />
+                    <span class="laajuus">{{ moduuli.laajuus }} {{ $t('opintopiste') }}</span>
+                    <ep-color-indicator :kind="moduuli.pakollinen ? 'pakollinen' : 'valinnainen'" />
                   </div>
                 </div>
               </div>
@@ -290,15 +313,15 @@
                 </div>
               </template>
               <div
-                v-for="(moduuli, idx) in data.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'data.moduulit.tavoitteet'"
                 class="perustesisalto"
               >
                 <div class="moduuliotsikko">
-                  <h4>{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</h4>
+                  <h4>{{ $kaanna(moduuli.nimi) }}</h4>
                 </div>
                 <ep-prefix-list
-                  :model-value="moduulitMap[moduuli.koodiUri].tavoitteet"
+                  :model-value="moduuli.tavoitteet"
                   kohde="kohde"
                   arvot="tavoitteet"
                 />
@@ -350,15 +373,15 @@
                 </div>
               </template>
               <div
-                v-for="(moduuli, idx) in data.moduulit"
+                v-for="(moduuli, idx) in valitutModuulit"
                 :key="idx+'data.moduulit.keskeiset'"
                 class="perustesisalto"
               >
                 <div class="moduuliotsikko">
-                  <h4>{{ $kaanna(moduulitMap[moduuli.koodiUri].nimi) }}</h4>
+                  <h4>{{ $kaanna(moduuli.nimi) }}</h4>
                 </div>
                 <ep-prefix-list
-                  :model-value="moduulitMap[moduuli.koodiUri].sisallot"
+                  :model-value="moduuli.sisallot"
                   kohde="kohde"
                   arvot="sisallot"
                 />
@@ -673,7 +696,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import _ from 'lodash';
 import EpCollapse from '@shared/components/EpCollapse/EpCollapse.vue';
@@ -682,7 +705,6 @@ import EpContent from '@shared/components/EpContent/EpContent.vue';
 import EpEditointi from '@shared/components/EpEditointi/EpEditointi.vue';
 import EpField from '@shared/components/forms/EpField.vue';
 import EpFormContent from '@shared/components/forms/EpFormContent.vue';
-import EpInput from '@shared/components/forms/EpInput.vue';
 import EpList from '@shared/components/forms/EpList.vue';
 import EpToggle from '@shared/components/forms/EpToggle.vue';
 import EpMaterialIcon from '@shared/components/EpMaterialIcon/EpMaterialIcon.vue';
@@ -698,12 +720,17 @@ import EpCommentThreads from '@/components/EpCommentThreads/EpCommentThreads.vue
 import { EditointiStore } from '@shared/components/EpEditointi/EditointiStore';
 import { OpintojaksoStore } from '@/stores/opintojaksoStore';
 import { PerusteCache } from '@/stores/peruste';
-import { Lops2019ModuuliDto, Lops2019OpintojaksoDto, Lops2019OppiaineDto, Opetussuunnitelmat, Lops2019OpintojaksonModuuliDto } from '@shared/api/ylops';
-import { KoodistoLops2019LaajaAlaiset, koodiSorters, isPaikallisestiSallittuLaajennos } from '@/utils/perusteet';
-import { Kielet } from '@shared/stores/kieli';
+import {
+  Lops2019ModuuliDto,
+  Lops2019OpintojaksonModuuliDto,
+  Lops2019OppiaineDto,
+  Opetussuunnitelmat,
+} from '@shared/api/ylops';
+import { isPaikallisestiSallittuLaajennos, koodiSorters, KoodistoLops2019LaajaAlaiset } from '@/utils/perusteet';
 import { OpetussuunnitelmaStore } from '@/stores/opetussuunnitelma';
 import { Koulutustyyppi } from '@shared/tyypit';
 import { $kaanna, $t, $vahvista } from '@shared/utils/globals';
+import EpAlertError from '@shared/components/EpAlert/EpAlertError.vue';
 
 interface OpintojaksonOppiaine {
   koodi: string;
@@ -725,16 +752,10 @@ const opsId = computed(() => props.opetussuunnitelmaStore.opetussuunnitelma.valu
 const isLuva = computed(() => props.opetussuunnitelmaStore.opetussuunnitelma.value?.koulutustyyppi as string === Koulutustyyppi.lukiovalmistavakoulutus);
 
 // Component state
-const oppiaineQuery = ref('');
 const cache = ref<PerusteCache | null>(null);
 const laajaAlaisetKoodit = ref<any | null>(null);
 const tempModules = ref<Lops2019OpintojaksonModuuliDto[] | undefined>(undefined);
 const editointiStore = ref<EditointiStore | null>(null);
-
-// Computed properties
-const laajaAlaisetSorted = computed(() => {
-  return _.sortBy(laajaAlaisetKoodit.value, 'koodiArvo');
-});
 
 const editable = computed({
   get: () => editointiStore.value?.data,
@@ -822,13 +843,13 @@ const oppiaineet = computed(() => {
 });
 
 const laajuusJohdettavusTeksti = computed(() => {
-  if (!_.isEmpty(editable.value?.moduulit) && !_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
+  if (valitutModuulit.value.length && !_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
     return `(${$t('johdetaan-moduuleista-ja-opintojaksoista')})`;
   }
-  else if (!_.isEmpty(editable.value?.moduulit) && lisalaajuus.value > 0) {
+  else if (valitutModuulit.value.length && lisalaajuus.value > 0) {
     return `(${_.toLower($t('moduulit') as string)} ${laajuusModuuleista.value} ${$t('op')}, ${_.toLower($t('lisalaajuus') as string)} ${lisalaajuus.value} ${$t('op')})`;
   }
-  else if (!_.isEmpty(editable.value?.moduulit)) {
+  else if (valitutModuulit.value.length) {
     return `(${$t('johdetaan-moduuleista')})`;
   }
   else if (!_.isEmpty(editable.value?.paikallisetOpintojaksot)) {
@@ -846,14 +867,7 @@ const laajuus = computed(() => {
     .map(_.parseInt)
     .sum()
     .value();
-  if (editable.value && editable.value.moduulit && !_.isEmpty(editable.value.moduulit)) {
-    result += _.chain(editable.value.moduulit)
-      .map('koodiUri')
-      .map((uri: string) => moduulitMap.value[uri].laajuus)
-      .map(_.parseInt)
-      .sum()
-      .value();
-  }
+  result += _.sumBy(valitutModuulit.value, moduuli => Math.trunc(moduuli.laajuus ?? 0));
   result += _.chain(editable.value?.paikallisetOpintojaksot || [])
     .map('laajuus')
     .sum()
@@ -920,6 +934,32 @@ const moduulitMap = computed(() => {
     .keyBy('koodi.uri')
     .value();
 });
+
+const valitutModuulit = computed(() => {
+  const selected: Lops2019OpintojaksonModuuliDto[] | undefined = editable.value?.moduulit;
+  return _.compact(_.map(selected, ({ koodiUri }) =>
+    koodiUri ? moduulitMap.value[koodiUri] : undefined,
+  ));
+});
+
+const puuttuvatModuulit = computed(() => {
+  const selected: Lops2019OpintojaksonModuuliDto[] | undefined = editable.value?.moduulit;
+  return _.uniqBy(selected, 'koodiUri')
+    .filter(({ koodiUri }) => !koodiUri || !moduulitMap.value[koodiUri])
+    .map(({ koodiUri, koodiArvo, nimi }) => {
+      const name = $kaanna(nimi, true);
+      const label = name && koodiArvo ? `${name} (${koodiArvo})` : name || koodiArvo || koodiUri;
+      return { koodiUri, label };
+    });
+});
+
+const poistaPuuttuvaModuuli = (koodiUri: string | undefined) => {
+  if (editable.value) {
+    const selected: Lops2019OpintojaksonModuuliDto[] = editable.value.moduulit || [];
+    editable.value.moduulit = selected.filter(moduuli => moduuli.koodiUri !== koodiUri);
+    tempModules.value = tempModules.value?.filter(moduuli => moduuli.koodiUri !== koodiUri);
+  }
+};
 
 const oppiaineetModuuliTaiIlman = computed(() => {
   return _.chain(editable.value?.oppiaineet || [])
@@ -1093,7 +1133,7 @@ const updateOppiaineet = (koodit: string[]) => {
       .flatMap()
       .map('koodi.uri')
       .value();
-    return _.includes(moduuliurit, moduuli.koodiUri);
+    return !moduulitMap.value[moduuli.koodiUri] || _.includes(moduuliurit, moduuli.koodiUri);
   }) as any[];
 
   const filteredOppiaineet = _.filter(editable.value.oppiaineet, (oppiaine) => _.includes(koodit, oppiaine.koodi));
