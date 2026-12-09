@@ -45,7 +45,6 @@
         <template #default="{ data, validation, isEditing }">
           <EpAlertError
             v-if="puuttuvatModuulit.length"
-            class="puuttuvien-moduulien-varoitus"
           >
             <p role="alert">
               {{ $t('perusteen-moduulia-ei-olemassa') }}
@@ -1162,13 +1161,6 @@ const updateOppiaineet = (koodit: string[]) => {
 
 <style lang="scss" scoped>
 @import "@shared/styles/_variables.scss";
-
-.puuttuvien-moduulien-varoitus {
-  padding-top: 1rem;
-  border-inline-start: 4px solid $invalid;
-  border-radius: 0.25rem;
-  background-color: $red-lighten-2;
-}
 
 .liitetyt-moduulit {
   .taso {
